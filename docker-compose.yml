@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smartsociety}
+      POSTGRES_USER: ${POSTGRES_USER:-smartsociety}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartsociety_dev_pg}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smartsociety} -d ${POSTGRES_DB:-smartsociety}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-smartsociety}:${POSTGRES_PASSWORD:-smartsociety_dev_pg}@postgres:5432/${POSTGRES_DB:-smartsociety}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-64-char-random-hex-secret-in-production-0001}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      MEDIA_STORAGE: disk
+      MEDIA_DIR: /app/server/uploads
+      AUTO_SEED: ${AUTO_SEED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      ALLOW_DEMO_PAYMENTS: ${ALLOW_DEMO_PAYMENTS:-false}
+    volumes:
+      - uploads_data:/app/server/uploads
+
+volumes:
+  pg_data:
+  redis_data:
+  uploads_data:

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Production build
+client/dist/
+
+# Local database (auto-created and seeded on first start)
+server/data/
+server/uploads/
+
+# Environment files
+.env
+server/.env
+client/.env
+
+# Logs and editor/OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
